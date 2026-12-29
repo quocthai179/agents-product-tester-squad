@@ -4,14 +4,14 @@
     "name": "quocthai179"
   },
   "metadata": {
-    "description": "Product tester agent squad for Claude Code"
+    "description": "Product tester agent squad for Claude Code, Codex and ChatGPT"
   },
   "plugins": [
     {
       "name": "tester-squad",
       "source": "./",
-      "description": "Product tester squad: 11 testing agents, workflow commands and testing skills.",
-      "version": "1.0.0"
+      "description": "Product tester squad: 11 testing agents, workflow skills and testing skills.",
+      "version": "1.1.0"
     }
   ]
 }

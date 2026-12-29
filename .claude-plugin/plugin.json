@@ -1,7 +1,7 @@
 {
   "name": "tester-squad",
-  "version": "1.0.0",
-  "description": "A product tester squad of 11 specialized agents (test lead, test analyst, test designer, exploratory tester, functional tester, API tester, UX & accessibility tester, non-functional tester, test automation engineer, bug triager, test reporter) with workflow commands and testing skills.",
+  "version": "1.1.0",
+  "description": "A product tester squad of 11 specialized agents (test lead, test analyst, test designer, exploratory tester, functional tester, API tester, UX & accessibility tester, non-functional tester, test automation engineer, bug triager, test reporter) with workflow skills and testing skills.",
   "author": {
     "name": "quocthai179"
   },

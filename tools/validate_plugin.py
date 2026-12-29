@@ -3,14 +3,18 @@
 
 - plugin.json / marketplace.json are valid and agree on name and version
 - every agent has frontmatter with name (matching the file name), description and a known model
-- every command has a description; every skill has name (matching its folder) and description
-- every `tester-squad:<x>` reference in agents/commands/skills points to an existing agent or command
+- every skill has name (matching its folder) and description
+- every `tester-squad:<x>` reference in agents/skills points to an existing agent or skill
+- workflow skills stay portable: no Claude-only `$ARGUMENTS`, a pointer to running-roles.md, and
+  every squad agent name they use exists
+- generated role files and Codex agents match agents/*.md
 - every agent ends with the shared squad protocol (Handoff block)
 Exit code 1 on any problem.
 """
 import json
 import pathlib
 import re
+import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -41,7 +45,6 @@ elif entry.get("version") != plugin.get("version"):
     errors.append(f"version mismatch: plugin.json {plugin.get('version')} vs marketplace.json {entry.get('version')}")
 
 agents = {p.stem: p for p in sorted((ROOT / "agents").glob("*.md"))}
-commands = {p.stem: p for p in sorted((ROOT / "commands").glob("*.md"))}
 skills = {p.parent.name: p for p in sorted((ROOT / "skills").glob("*/SKILL.md"))}
 
 for stem, path in agents.items():
@@ -55,27 +58,40 @@ for stem, path in agents.items():
     if "### Handoff" not in text or "## Squad protocol" not in text:
         errors.append(f"agents/{stem}.md: missing squad protocol / Handoff block")
 
-for stem, path in commands.items():
-    fm, _ = frontmatter(path)
-    if not fm.get("description"):
-        errors.append(f"commands/{stem}.md: missing description")
+if any((ROOT / "commands").glob("*.md")):
+    errors.append("commands/ is Claude-only; add workflows as skills/<name>/SKILL.md instead")
 
+workflows = 0
 for folder, path in skills.items():
-    fm, _ = frontmatter(path)
+    fm, text = frontmatter(path)
+    if "$ARGUMENTS" in text:
+        errors.append(f"skills/{folder}/SKILL.md: $ARGUMENTS only works in Claude Code")
+    if "argument-hint" in fm:  # workflow skill
+        workflows += 1
+        if "../tester-playbook/references/running-roles.md" not in text:
+            errors.append(f"skills/{folder}/SKILL.md: missing pointer to running-roles.md")
+        for used in re.findall(r"`([a-z-]+-(?:tester|analyst|designer|engineer|triager|reporter|lead))`", text):
+            if used not in agents:
+                errors.append(f"skills/{folder}/SKILL.md: unknown agent {used}")
     if fm.get("name") != folder:
         errors.append(f"skills/{folder}/SKILL.md: name {fm.get('name')!r} != folder")
     if len(fm.get("description", "")) < 40:
         errors.append(f"skills/{folder}/SKILL.md: description missing or too short")
 
 ref = re.compile(rf"(?<![\w-]){re.escape(name)}:([a-z0-9-]+)")
-files = list(agents.values()) + list(commands.values()) + list(skills.values()) + [ROOT / "README.md"]
+if not (ROOT / "skills/tester-playbook/references/running-roles.md").exists():
+    errors.append("skills/tester-playbook/references/running-roles.md is missing")
+if subprocess.run([sys.executable, str(ROOT / "tools/build_roles.py"), "--check"]).returncode:
+    errors.append("generated role files are out of date")
+
+files = list(agents.values()) + list(skills.values()) + [ROOT / "README.md"]
 for path in files:
     for m in ref.finditer(path.read_text(encoding="utf-8")):
         target = m.group(1)
-        if target not in agents and target not in commands:
+        if target not in agents and target not in skills:
             errors.append(f"{path.relative_to(ROOT)}: unknown reference {name}:{target}")
 
-print(f"{len(agents)} agents, {len(commands)} commands, {len(skills)} skills")
+print(f"{len(agents)} agents, {len(skills)} skills ({workflows} workflows)")
 if errors:
     print("\n".join(f"ERROR: {e}" for e in errors))
     sys.exit(1)

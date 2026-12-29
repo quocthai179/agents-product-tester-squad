@@ -4,10 +4,13 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$(mktemp -d)"
-trap 'kill ${SERVER_PID:-0} 2>/dev/null || true; rm -rf "$OUT"' EXIT
+trap 'if [ -n "${SERVER_PID:-}" ]; then kill "$SERVER_PID" 2>/dev/null || true; fi; rm -rf "$OUT"' EXIT
 
 echo "== plugin consistency"
 python3 "$ROOT/tools/validate_plugin.py"
+
+echo "== Codex loads the plugin"
+if command -v codex >/dev/null; then python3 "$ROOT/tests/codex_load.py"; else echo "codex not available — skipping"; fi
 
 echo "== pairwise generator"
 python3 "$ROOT/skills/test-design-techniques/scripts/pairwise.py" \

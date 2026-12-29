@@ -7,41 +7,50 @@ description: Playbook for working with the tester-squad agent team — which tes
 
 ## Roster
 
-| Agent (`subagent_type`) | Role | Touches the product? |
+| Agent | Role | Touches the product? |
 |---|---|---|
-| `tester-squad:test-lead` | Test lead: risk-based approach, dispatch, gates handoffs, verdict | Coordination only |
-| `tester-squad:test-analyst` | Requirement review (static testing), test conditions, risk analysis, test plan | No (docs) |
-| `tester-squad:test-designer` | Test cases via formal techniques, test data, traceability, `.steps.json` | No (docs) |
-| `tester-squad:exploratory-tester` | Charter-based exploratory sessions, heuristics, session sheets | Uses it like a user |
-| `tester-squad:functional-tester` | Executes cases, smoke/regression, fix verification | Uses it like a user |
-| `tester-squad:api-tester` | Contract-based API tests: validation, authz, semantics, compatibility | Calls APIs (test data only) |
-| `tester-squad:ux-accessibility-tester` | Usability heuristics, WCAG 2.2 AA, content, i18n/l10n, responsive | Uses it like a user |
-| `tester-squad:nonfunctional-tester` | Perceived perf, load smoke, security smoke, reliability, compatibility | Measures it (non-prod) |
-| `tester-squad:automation-engineer` | Automated e2e/API/visual regression in the project's framework | Writes test code only |
-| `tester-squad:bug-triager` | Reproduce, isolate, de-duplicate, classify, write bugs, register, tracker filing | Reproduces bugs |
-| `tester-squad:test-reporter` | Test summary, metrics, GO/NO-GO recommendation, feedback synthesis | No (docs) |
+| `test-lead` | Test lead: risk-based approach, dispatch, gates handoffs, verdict | Coordination only |
+| `test-analyst` | Requirement review (static testing), test conditions, risk analysis, test plan | No (docs) |
+| `test-designer` | Test cases via formal techniques, test data, traceability, `.steps.json` | No (docs) |
+| `exploratory-tester` | Charter-based exploratory sessions, heuristics, session sheets | Uses it like a user |
+| `functional-tester` | Executes cases, smoke/regression, fix verification | Uses it like a user |
+| `api-tester` | Contract-based API tests: validation, authz, semantics, compatibility | Calls APIs (test data only) |
+| `ux-accessibility-tester` | Usability heuristics, WCAG 2.2 AA, content, i18n/l10n, responsive | Uses it like a user |
+| `nonfunctional-tester` | Perceived perf, load smoke, security smoke, reliability, compatibility | Measures it (non-prod) |
+| `automation-engineer` | Automated e2e/API/visual regression in the project's framework | Writes test code only |
+| `bug-triager` | Reproduce, isolate, de-duplicate, classify, write bugs, register, tracker filing | Reproduces bugs |
+| `test-reporter` | Test summary, metrics, GO/NO-GO recommendation, feedback synthesis | No (docs) |
 
-Subagents cannot launch other subagents. Pipelines therefore run from the main session — via the `/tester-squad:*` commands or by following this playbook — or with the test lead as the main agent (`claude --agent tester-squad:test-lead`).
+## Running the squad on each platform
+
+| | Claude Code | Codex | ChatGPT (no subagents) |
+|---|---|---|---|
+| Start a workflow | `/tester-squad:<workflow>` | `$tester-squad:<workflow>` or describe the task | Pick the skill or describe the task |
+| Run an agent | Launch subagent `tester-squad:<agent>` | Subagent per role, see below | Play the roles one after another |
+
+Outside Claude Code, read `references/running-roles.md` before running any agent; the role instructions are in `references/roles/<agent>.md`.
+
+Do not rely on subagents launching other subagents. Pipelines run from the main session — via a workflow skill or by following this playbook. In Claude Code the test lead can also be the main agent (`claude --agent tester-squad:test-lead`).
 
 Testers never change product code. Confirmed bugs go to developers — `dev-squad:debugger` / `dev-squad:developer` if the dev-squad plugin is installed, otherwise the user.
 
 ## Pipelines
 
-| Command | Pipeline |
+| Workflow skill | Pipeline |
 |---|---|
-| `/tester-squad:review-requirements` | test-analyst |
-| `/tester-squad:test-plan` | test-analyst → test-designer |
-| `/tester-squad:test-feature` | analyst → designer → functional ∥ exploratory ∥ api ∥ ux-a11y (∥ nonfunctional) → bug-triager → test-reporter |
-| `/tester-squad:explore` | exploratory-tester × 1–3 charters (parallel) → bug-triager |
-| `/tester-squad:regression` | automation-engineer (run suites) ∥ functional-tester (smoke → regression) → bug-triager → test-reporter |
-| `/tester-squad:bug-report` | bug-triager |
-| `/tester-squad:verify-fix` | functional-tester → bug-triager |
-| `/tester-squad:a11y-audit` | ux-accessibility-tester → bug-triager |
-| `/tester-squad:api-test` | api-tester → bug-triager |
-| `/tester-squad:automate` | (test-designer) → automation-engineer |
-| `/tester-squad:release-signoff` | functional ∥ automation ∥ nonfunctional ∥ ux-a11y → bug-triager → test-reporter (GO/NO-GO) |
-| `/tester-squad:test-report` | test-reporter |
-| `/tester-squad:squad` | test-lead chooses |
+| `review-requirements` | test-analyst |
+| `test-plan` | test-analyst → test-designer |
+| `test-feature` | analyst → designer → functional ∥ exploratory ∥ api ∥ ux-a11y (∥ nonfunctional) → bug-triager → test-reporter |
+| `explore` | exploratory-tester × 1–3 charters (parallel) → bug-triager |
+| `regression` | automation-engineer (run suites) ∥ functional-tester (smoke → regression) → bug-triager → test-reporter |
+| `bug-report` | bug-triager |
+| `verify-fix` | functional-tester → bug-triager |
+| `a11y-audit` | ux-accessibility-tester → bug-triager |
+| `api-test` | api-tester → bug-triager |
+| `automate` | (test-designer) → automation-engineer |
+| `release-signoff` | functional ∥ automation ∥ nonfunctional ∥ ux-a11y → bug-triager → test-reporter (GO/NO-GO) |
+| `test-report` | test-reporter |
+| `squad` | test-lead chooses |
 
 Skip steps that add nothing (a copy fix needs no test plan) and say which steps were skipped.
 

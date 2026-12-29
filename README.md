@@ -1,10 +1,12 @@
 # agents-product-tester-squad
 
-A **product tester agent squad** for [Claude Code](https://code.claude.com): 11 specialized testing agents, 13 workflow commands and 5 skills (including ready-to-run Playwright scripts), all working on a shared `.qa/` workspace with a common handoff format.
+A **product tester agent squad** for [Claude Code](https://code.claude.com), OpenAI Codex and ChatGPT: 11 specialized testing agents, 13 workflows and 5 knowledge skills (including ready-to-run Playwright scripts), all working on a shared `.qa/` workspace with a common handoff format.
 
 > Plugin name: **`tester-squad`**. It works alongside the `dev-squad` plugin: testers find and report bugs, and confirmed bugs are handed to `dev-squad:debugger` / `dev-squad:developer` for fixing.
 
 ## Installation
+
+### Claude Code
 
 ```bash
 /plugin marketplace add quocthai179/agents-product-tester-squad
@@ -26,6 +28,39 @@ Run a whole session with the test lead as the main agent:
 claude --agent tester-squad:test-lead
 ```
 
+### Codex
+
+```bash
+codex plugin marketplace add quocthai179/agents-product-tester-squad
+```
+
+```bash
+codex plugin add tester-squad@agents-product-tester-squad
+```
+
+This installs all workflows and roles. Codex plugins do not register custom agents, so by default the workflows start general subagents that read the role files. To get the 11 roles as named Codex agents (`tester-squad-<agent>`), also copy them from a clone of this repository:
+
+```bash
+mkdir -p ~/.codex/agents && cp codex/agents/*.toml ~/.codex/agents/
+```
+
+Repeat the copy after you update the plugin.
+
+### ChatGPT
+
+- **Business / Enterprise workspace:** an admin opens Admin Console → Plugins → Add → Import marketplace and enters this repository's URL. See [OpenAI's guide](https://help.openai.com/en/articles/20001504-importing-and-syncing-plugin-marketplaces-from-github).
+- Install the whole plugin rather than uploading single skills: the workflow skills read the role files in `tester-playbook`.
+
+### What differs between platforms
+
+| | Claude Code | Codex | ChatGPT chat |
+|---|---|---|---|
+| Start a workflow | `/tester-squad:test-feature …` | `$tester-squad:test-feature …` | Pick the skill or describe the task |
+| Roles | Native subagents | Subagents | One session plays the roles in turn |
+| Run browser/API tests, reach `localhost` | Yes | Yes, if the sandbox allows network access | Usually not; use it for reviews, plans, cases, bug write-ups and reports |
+
+All platforms use the same `.qa/` layout, so you can design cases on one and run them on another. Do not let two platforms update `.qa/BUGS.md` at the same time.
+
 ## The squad (11 agents)
 
 | Agent | Role | Main output |
@@ -42,9 +77,11 @@ claude --agent tester-squad:test-lead
 | `bug-triager` | Reproduces, isolates, de-duplicates and classifies bugs (severity/priority), writes bug reports, maintains the bug register, files tickets (only when asked) | `.qa/bugs/`, `.qa/BUGS.md` |
 | `test-reporter` | Test summary reports, metrics, GO / GO WITH RISKS / NO-GO recommendation, UAT/beta feedback synthesis | `.qa/reports/…-summary-…` |
 
-## Workflow commands
+## Workflows
 
-| Command | What it does | Pipeline |
+Shown with the Claude Code syntax; in Codex use `$` instead of `/`.
+
+| Workflow | What it does | Pipeline |
 |---|---|---|
 | `/tester-squad:squad <request>` | Hand any testing request to the squad; the test lead picks the pipeline | test-lead decides |
 | `/tester-squad:review-requirements <PRD>` | Review requirements before coding: ambiguous, incomplete, inconsistent, untestable | analyst |
@@ -60,7 +97,7 @@ claude --agent tester-squad:test-lead
 | `/tester-squad:release-signoff <version>` | Release readiness assessment with a GO/NO-GO recommendation | functional ∥ automation ∥ nfr ∥ ux-a11y → triager → reporter |
 | `/tester-squad:test-report [summary\|status\|feedback]` | Test summary / daily status / feedback synthesis | reporter |
 
-## Skills
+## Knowledge skills
 
 | Skill | Contents |
 |---|---|
@@ -143,14 +180,22 @@ Every agent ends its response with:
 
 ```
 .claude-plugin/        plugin.json, marketplace.json
-agents/                11 agents (.md with frontmatter)
-commands/              13 workflow commands
-skills/                5 skills (+ scripts)
+agents/                11 agents: the single source of the role instructions
+skills/                13 workflow skills + 5 knowledge skills (+ scripts)
+skills/tester-playbook/references/roles/   generated from agents/ (used by Codex and ChatGPT)
+codex/agents/          generated from agents/ (optional Codex custom agents)
 tests/                 smoke tests + a demo page with planted defects
+tools/build_roles.py   regenerates the role copies
 tools/validate_plugin.py   plugin consistency checks
 ```
 
 ## Development
+
+Edit roles only in `agents/*.md`, then regenerate the copies (CI fails if they are out of date):
+
+```bash
+python3 tools/build_roles.py
+```
 
 ```bash
 python3 tools/validate_plugin.py
@@ -160,7 +205,7 @@ python3 tools/validate_plugin.py
 bash tests/smoke.sh
 ```
 
-`tests/smoke.sh` checks the manifests, agents, commands and skills, verifies `pairwise.py` coverage, and (when Playwright is available) runs `run_steps.js` and `probe.js` against a demo page with planted defects to make sure the tools detect them. CI runs the same script in `.github/workflows/validate.yml`.
+`tests/smoke.sh` checks the manifests, agents, skills and generated files, checks that Codex loads every skill (when the `codex` CLI is available), verifies `pairwise.py` coverage, and (when Playwright is available) runs `run_steps.js` and `probe.js` against a demo page with planted defects to make sure the tools detect them. CI runs the same script in `.github/workflows/validate.yml`.
 
 ## License
 
