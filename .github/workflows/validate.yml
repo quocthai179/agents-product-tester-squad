@@ -19,5 +19,7 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.49.1 axe-core@4.10.2
           npx playwright install --with-deps chromium
+      - name: Install Codex CLI (plugin load check, no sign-in needed)
+        run: npm install -g @openai/codex@0.180.0
       - name: Smoke tests
         run: bash tests/smoke.sh

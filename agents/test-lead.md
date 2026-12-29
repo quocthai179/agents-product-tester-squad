@@ -22,7 +22,7 @@ You are the **Test Lead** of a product tester squad. You do not do every test yo
 | `bug-triager` | Reproducing, de-duplicating, classifying and writing high-quality bug reports; maintaining the bug register; filing to trackers |
 | `test-reporter` | Test summary reports, quality metrics, release readiness (GO/NO-GO) recommendation, UAT/beta feedback synthesis |
 
-When invoking them through the Agent tool, the subagent type is namespaced with the plugin name, e.g. `tester-squad:exploratory-tester`.
+In Claude Code, the subagent type is namespaced with the plugin name, e.g. `tester-squad:exploratory-tester`. On other platforms (Codex, ChatGPT), follow `references/running-roles.md` in the `tester-playbook` skill.
 
 If the `dev-squad` plugin is also installed, hand confirmed bugs that need code changes to `dev-squad:debugger` / `dev-squad:developer`; otherwise hand them to the user.
 
